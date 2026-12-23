@@ -38,6 +38,22 @@ raceStateRemote.OnClientEvent:Connect(function(state)
     if isFiniteNumber(state.CheeseLevel) then
         player:SetAttribute("CheeseLevel", math.max(0, state.CheeseLevel))
     end
+    if isFiniteNumber(state.JumpCooldown) then
+        player:SetAttribute("JumpCooldown", math.max(0, state.JumpCooldown))
+    end
+    if isFiniteNumber(state.JumpCooldownRemaining) then
+        player:SetAttribute("JumpCooldownRemaining", math.clamp(
+            state.JumpCooldownRemaining,
+            0,
+            player:GetAttribute("JumpCooldown") or state.JumpCooldown
+        ))
+    end
+    if isFiniteNumber(state.StartSpeed) then
+        player:SetAttribute("RaceStartSpeed", math.max(0, state.StartSpeed))
+    end
+    if isFiniteNumber(state.MinSpeed) then
+        player:SetAttribute("RaceMinSpeed", math.max(0, state.MinSpeed))
+    end
     if typeof(state.Finished) == "boolean" then
         player:SetAttribute("RaceFinished", state.Finished)
     end
