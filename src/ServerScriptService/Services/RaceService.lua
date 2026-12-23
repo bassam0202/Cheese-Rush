@@ -154,10 +154,12 @@ function RaceService.Init()
                             state.Distance = math.min(state.Distance, state.MaxDistance)
                             state.Finished = true
                             state.Lateral = 0
-                            root.AssemblyLinearVelocity = Vector3.zero
+                            local finishVelocity = root.AssemblyLinearVelocity
+                            root.AssemblyLinearVelocity = Vector3.new(0, finishVelocity.Y, 0)
                         end
                     else
-                        root.AssemblyLinearVelocity = Vector3.zero
+                        local finishVelocity = root.AssemblyLinearVelocity
+                        root.AssemblyLinearVelocity = Vector3.new(0, finishVelocity.Y, 0)
                     end
                 end
             end
