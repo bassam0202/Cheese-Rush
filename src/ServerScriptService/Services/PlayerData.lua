@@ -7,7 +7,7 @@ local profiles = {}
 local DEFAULT = {
     Coins = 0,
     Wins = 0,
-    Upgrades = { Speed = 0, CheeseSize = 0, Progression = 0 },
+    Upgrades = { Speed = 0, CheeseSize = 0 },
     LastDailyClaim = 0,
     DailyStreak = 0,
 }
@@ -36,7 +36,7 @@ end
 
 function PlayerData.AddCoins(player, amount)
     local profile = profiles[player.UserId]
-    if not profile or amount <= 0 then return false end
+    if not profile or typeof(amount) ~= "number" or amount <= 0 then return false end
     profile.Coins += math.floor(amount)
     return true
 end
