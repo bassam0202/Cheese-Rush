@@ -2,15 +2,17 @@
 local GameConfig = {}
 
 GameConfig.Race = {
-    BaseSpeed = 24,
+    BaseSpeed = 30,
+    MinRunSpeed = 18,
     MaxSpeed = 70,
+    Deceleration = 0.8,
     LateralSpeed = 28,
     TrackWidth = 44,
     BiomeLength = 360,
     BaseRunDuration = 15,
     RunDurationPerCheeseLevel = 15,
     JumpPower = 52,
-    JumpCooldown = 0.5,
+    JumpCooldown = 1.25,
     FinishDistance = 5400,
     RewardPerCheese = 1,
 }
