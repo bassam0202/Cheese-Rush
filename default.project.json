@@ -10,12 +10,7 @@
     },
     "ServerScriptService": {
       "$className": "ServerScriptService",
-      "Services": {
-        "$path": "src/ServerScriptService/Services"
-      },
-      "World": {
-        "$path": "src/ServerScriptService/World"
-      }
+      "$path": "src/ServerScriptService"
     },
     "StarterPlayer": {
       "$className": "StarterPlayer",
