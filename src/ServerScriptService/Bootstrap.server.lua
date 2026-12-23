@@ -57,6 +57,12 @@ end
 
 purchaseUpgradeRemote.OnServerEvent:Connect(function(player, upgradeName)
     local success, result = UpgradeService.Purchase(player, upgradeName)
+    if success and upgradeName == "Speed" then
+        local profile = PlayerData.Get(player)
+        local level = profile and profile.Upgrades.Speed or 0
+        local speed = GameConfig.Race.BaseSpeed + level * GameConfig.Upgrades.Speed.SpeedPerLevel
+        RaceService.SetSpeed(player, speed)
+    end
     purchaseUpgradeRemote:FireClient(player, success, result)
 end)
 
