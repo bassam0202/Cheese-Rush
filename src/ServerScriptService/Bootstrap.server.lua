@@ -43,7 +43,8 @@ local function setupPlayer(player)
     local profile = PlayerData.Load(player)
     local speedLevel = profile.Upgrades.Speed
     local speed = GameConfig.Race.BaseSpeed + speedLevel * GameConfig.Upgrades.Speed.SpeedPerLevel
-    RaceService.Start(player, speed)
+    local cheeseLevel = profile.Upgrades.CheeseSize
+    RaceService.Start(player, speed, cheeseLevel)
 end
 
 Players.PlayerAdded:Connect(setupPlayer)
@@ -57,11 +58,15 @@ end
 
 purchaseUpgradeRemote.OnServerEvent:Connect(function(player, upgradeName)
     local success, result = UpgradeService.Purchase(player, upgradeName)
-    if success and upgradeName == "Speed" then
+    if success then
         local profile = PlayerData.Get(player)
-        local level = profile and profile.Upgrades.Speed or 0
-        local speed = GameConfig.Race.BaseSpeed + level * GameConfig.Upgrades.Speed.SpeedPerLevel
-        RaceService.SetSpeed(player, speed)
+        if profile and upgradeName == "Speed" then
+            local speed = GameConfig.Race.BaseSpeed
+                + profile.Upgrades.Speed * GameConfig.Upgrades.Speed.SpeedPerLevel
+            RaceService.SetSpeed(player, speed)
+        elseif profile and upgradeName == "CheeseSize" then
+            RaceService.SetCheeseLevel(player, profile.Upgrades.CheeseSize)
+        end
     end
     purchaseUpgradeRemote:FireClient(player, success, result)
 end)
