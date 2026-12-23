@@ -14,6 +14,17 @@ local function isFiniteNumber(value)
         and value < math.huge
 end
 
+local function setStartInstructionVisible(visible)
+    local track = workspace:FindFirstChild("CheeseRushTrack")
+    local startingArea = track and track:FindFirstChild("StartingArea")
+    local startHeader = startingArea and startingArea:FindFirstChild("StartHeader")
+    local startSign = startHeader and startHeader:FindFirstChild("StartSign")
+
+    if startSign and startSign:IsA("BillboardGui") then
+        startSign.Enabled = visible
+    end
+end
+
 raceStateRemote.OnClientEvent:Connect(function(state)
     if typeof(state) ~= "table" then return end
 
@@ -59,5 +70,8 @@ raceStateRemote.OnClientEvent:Connect(function(state)
     end
     if typeof(state.Active) == "boolean" then
         player:SetAttribute("RaceStarted", state.Active)
+        -- This is a local-only visibility change, so other players still see
+        -- the start instruction until they enter the race themselves.
+        setStartInstructionVisible(not state.Active)
     end
 end)
