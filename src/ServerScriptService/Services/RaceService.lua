@@ -241,6 +241,9 @@ function RaceService.Init()
                             or state.Elapsed >= GameConfig.Race.DecelerationDuration
                             or state.Elapsed >= state.Duration then
                             state.Distance = math.min(state.Distance, state.MaxDistance)
+                            if state.Elapsed >= GameConfig.Race.DecelerationDuration then
+                                state.Elapsed = GameConfig.Race.DecelerationDuration
+                            end
                             state.Speed = 0
                             state.Finished = true
                             state.Lateral = 0
