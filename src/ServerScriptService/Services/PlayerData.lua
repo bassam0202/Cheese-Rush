@@ -7,7 +7,7 @@ local profiles = {}
 local DEFAULT = {
     Coins = 0,
     Wins = 0,
-    Upgrades = { Speed = 0, CheeseSize = 0 },
+    Upgrades = { Speed = 0, CheeseSize = 0, Progression = 0 },
     LastDailyClaim = 0,
     DailyStreak = 0,
 }
