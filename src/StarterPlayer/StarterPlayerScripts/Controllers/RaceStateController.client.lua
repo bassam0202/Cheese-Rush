@@ -59,6 +59,10 @@ raceStateRemote.OnClientEvent:Connect(function(state)
             player:GetAttribute("JumpCooldown") or state.JumpCooldown
         ))
     end
+
+    if isFiniteNumber(state.ReturnCountdown) then
+        player:SetAttribute("RaceReturnCountdown", math.clamp(state.ReturnCountdown, 0, 5))
+    end
     if isFiniteNumber(state.StartSpeed) then
         player:SetAttribute("RaceStartSpeed", math.max(0, state.StartSpeed))
     end
