@@ -38,3 +38,12 @@ daily reward requests. Persistence is intentionally not enabled in this scaffold
 - Daily reward interface, cosmetic inventory, wheel/mouse models, animations, audio, and multiplayer polish are not implemented.
 - TrackBuilder creates a greybox track and invisible side boundaries, not finished biome environments.
 - This scaffold must be tested in Roblox Studio; the assistant has not executed it in Studio.
+
+
+## Staging area and race start
+- A dedicated lobby platform and SpawnLocation are generated behind the first track biome.
+- The previous template SpawnLocation is removed so new players spawn in the staging area.
+- Players keep normal Roblox walking and jumping controls while they explore the lobby.
+- Crossing the invisible StartTrigger under the visible start gate activates the server-owned auto-run.
+- The server ignores race steering/jump remote input until the race has started.
+- If a player respawns during an active run, the run is deactivated so they return to the staging area and must cross the gate again.
