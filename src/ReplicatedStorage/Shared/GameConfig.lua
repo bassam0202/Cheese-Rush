@@ -8,12 +8,13 @@ GameConfig.Race = {
     Deceleration = 0.8,
     LateralSpeed = 28,
     TrackWidth = 44,
-    BiomeLength = 360,
+    BaseBiomeLength = 400,
+    BiomeLengthIncrement = 10,
     BaseRunDuration = 15,
     RunDurationPerCheeseLevel = 15,
     JumpPower = 52,
     JumpCooldown = 1.25,
-    FinishDistance = 5400,
+    FinishDistance = 0,
     RewardPerCheese = 1,
 }
 
@@ -51,5 +52,12 @@ GameConfig.Biomes = {
     "Reino das Nuvens",
     "Reino Supremo do Queijo",
 }
+
+-- Total course distance is the sum of all progressively longer biomes:
+-- 400, 410, 420, ... studs.
+for biomeIndex = 1, #GameConfig.Biomes do
+    GameConfig.Race.FinishDistance += GameConfig.Race.BaseBiomeLength
+        + (biomeIndex - 1) * GameConfig.Race.BiomeLengthIncrement
+end
 
 return GameConfig
