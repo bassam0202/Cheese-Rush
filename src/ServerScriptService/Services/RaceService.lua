@@ -136,7 +136,13 @@ function RaceService.Init()
             return
         end
 
-        local trigger = track:WaitForChild("StartTrigger", 30)
+        local startingArea = track:WaitForChild("StartingArea", 30)
+        if not startingArea then
+            warn("[CheeseRush] StartingArea is missing.")
+            return
+        end
+
+        local trigger = startingArea:WaitForChild("StartTrigger", 30)
         if not trigger or not trigger:IsA("BasePart") then
             warn("[CheeseRush] StartTrigger is missing or invalid.")
             return
