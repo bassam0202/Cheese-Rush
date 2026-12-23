@@ -2,11 +2,12 @@
 local GameConfig = {}
 
 GameConfig.Race = {
-    BaseSpeed = 24, -- studs per second
+    BaseSpeed = 24,
     MaxSpeed = 70,
-    LaneWidth = 34,
+    TrackWidth = 44,
+    BiomeLength = 120,
+    StartingUnlockedBiomes = 1,
     JumpPower = 52,
-    RaceDuration = 90,
     FinishDistance = 1800,
     RewardPerCheese = 1,
 }
@@ -23,6 +24,12 @@ GameConfig.Upgrades = {
         CostMultiplier = 1.65,
         SizePerLevel = 0.08,
         MaxLevel = 20,
+    },
+    Progression = {
+        BaseCost = 100,
+        CostMultiplier = 1.65,
+        BiomesPerLevel = 1,
+        MaxLevel = 14,
     },
 }
 
