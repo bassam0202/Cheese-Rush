@@ -68,7 +68,6 @@ RunService.Heartbeat:Connect(function()
             Lateral = axis,
             Jump = jumpQueued,
         })
-        lastAxis = axis
         jumpQueued = false
         dirty = false
         lastSend = now
