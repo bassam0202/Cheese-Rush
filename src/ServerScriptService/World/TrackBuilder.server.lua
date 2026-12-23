@@ -16,11 +16,14 @@ for _, descendant in ipairs(workspace:GetDescendants()) do
     end
 end
 
-local segmentLength = GameConfig.Race.BiomeLength
 local width = GameConfig.Race.TrackWidth
-local totalLength = segmentLength * #GameConfig.Biomes
+local totalLength = GameConfig.Race.FinishDistance
+local segmentStart = 0
 
 for index, biomeName in ipairs(GameConfig.Biomes) do
+    local segmentLength = GameConfig.Race.BaseBiomeLength
+        + (index - 1) * GameConfig.Race.BiomeLengthIncrement
+
     local segment = Instance.new("Model")
     segment.Name = string.format("%02d_%s", index, biomeName:gsub("%s+", ""))
     segment.Parent = folder
@@ -29,7 +32,7 @@ for index, biomeName in ipairs(GameConfig.Biomes) do
     ground.Name = "Track"
     ground.Anchored = true
     ground.Size = Vector3.new(width, 2, segmentLength)
-    ground.Position = Vector3.new(0, -1, (index - 0.5) * segmentLength)
+    ground.Position = Vector3.new(0, -1, segmentStart + segmentLength / 2)
     ground.Material = Enum.Material.Grass
     ground.Color = Color3.fromRGB(105, 160, 92)
     ground.Parent = segment
@@ -39,13 +42,17 @@ for index, biomeName in ipairs(GameConfig.Biomes) do
     marker.Anchored = true
     marker.CanCollide = false
     marker.Size = Vector3.new(width, 1, 1)
-    marker.Position = Vector3.new(0, 0.5, index * segmentLength)
+    marker.Position = Vector3.new(0, 0.5, segmentStart + segmentLength)
     marker.Transparency = 0.65
     marker.Color = Color3.fromRGB(255, 220, 90)
     marker.Parent = segment
 
     segment:SetAttribute("BiomeName", biomeName)
     segment:SetAttribute("BiomeIndex", index)
+    segment:SetAttribute("StartDistance", segmentStart)
+    segment:SetAttribute("BiomeLength", segmentLength)
+
+    segmentStart += segmentLength
 end
 
 -- Staging area sits behind the race course. Players can walk and jump here
