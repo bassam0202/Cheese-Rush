@@ -15,3 +15,9 @@
 - UI, daily reward claim flow, cosmetic inventory, animations, audio, and multiplayer polish are not implemented.
 - TrackBuilder is a greybox, not a finished environment.
 - Run syntax and playtests in Roblox Studio before building on this scaffold.
+
+
+## Runtime bootstrap
+`Bootstrap.server.lua` creates the remotes, initializes race and economy services,
+loads in-memory profiles for players, starts race state, and handles upgrade and
+daily reward requests. Persistence is intentionally not enabled in this scaffold.
