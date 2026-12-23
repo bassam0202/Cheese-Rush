@@ -75,49 +75,20 @@ centerStroke.Thickness = 1
 centerStroke.Transparency = 0.5
 centerStroke.Parent = center
 
--- Draw a clean running-person glyph from rounded UI strokes, avoiding external assets.
-local function makeStroke(name, x1, y1, x2, y2, thickness)
-    local dx = x2 - x1
-    local dy = y2 - y1
+-- A single clean jump arrow replaces the hand-drawn runner silhouette.
+local arrow = Instance.new("TextLabel")
+arrow.Name = "JumpArrow"
+arrow.AnchorPoint = Vector2.new(0.5, 0.5)
+arrow.Position = UDim2.fromScale(0.5, 0.47)
+arrow.Size = UDim2.fromOffset(60, 66)
+arrow.BackgroundTransparency = 1
+arrow.Font = Enum.Font.GothamBlack
+arrow.Text = "↑"
+arrow.TextColor3 = Color3.fromRGB(248, 250, 252)
+arrow.TextSize = 66
+arrow.ZIndex = 5
+arrow.Parent = center
 
-    local stroke = Instance.new("Frame")
-    stroke.Name = name
-    stroke.AnchorPoint = Vector2.new(0.5, 0.5)
-    stroke.Position = UDim2.fromOffset((x1 + x2) / 2, (y1 + y2) / 2)
-    stroke.Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy), thickness)
-    stroke.Rotation = math.deg(math.atan2(dy, dx))
-    stroke.BackgroundColor3 = Color3.fromRGB(246, 248, 250)
-    stroke.BorderSizePixel = 0
-    stroke.ZIndex = 5
-    stroke.Parent = button
-
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(1, 0)
-    corner.Parent = stroke
-
-    return stroke
-end
-
-local head = Instance.new("Frame")
-head.Name = "RunnerHead"
-head.Position = UDim2.fromOffset(56, 23)
-head.Size = UDim2.fromOffset(11, 11)
-head.BackgroundColor3 = Color3.fromRGB(246, 248, 250)
-head.BorderSizePixel = 0
-head.ZIndex = 5
-head.Parent = button
-
-local headCorner = Instance.new("UICorner")
-headCorner.CornerRadius = UDim.new(1, 0)
-headCorner.Parent = head
-
-makeStroke("RunnerBody", 54, 37, 47, 52, 6)
-makeStroke("RunnerFrontArm", 52, 40, 65, 44, 5)
-makeStroke("RunnerBackArm", 52, 40, 41, 34, 5)
-makeStroke("RunnerFrontLeg", 47, 52, 62, 59, 5)
-makeStroke("RunnerFrontFoot", 62, 59, 68, 67, 5)
-makeStroke("RunnerBackLeg", 47, 52, 35, 65, 5)
-makeStroke("RunnerBackFoot", 35, 65, 28, 65, 5)
 
 local DOT_COUNT = 32
 local DOT_RADIUS = 45
