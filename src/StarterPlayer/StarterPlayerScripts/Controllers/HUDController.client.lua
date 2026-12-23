@@ -201,7 +201,17 @@ player:GetAttributeChangedSignal("JumpCooldownRemaining"):Connect(function()
 end)
 
 local function requestJump()
-    -- Server performs the actual cooldown and grounded-state validation.
+    if player:GetAttribute("RaceStarted") ~= true then
+        -- In the staging area, retain normal Roblox jumping before the race.
+        local character = player.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        if humanoid then
+            humanoid.Jump = true
+        end
+        return
+    end
+
+    -- During the run, the server validates the jump and cooldown.
     raceInput:FireServer({ Jump = true })
 end
 
