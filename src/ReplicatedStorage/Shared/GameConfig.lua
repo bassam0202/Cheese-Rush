@@ -3,10 +3,10 @@ local GameConfig = {}
 
 GameConfig.Race = {
     BaseSpeed = 30,
-    MinRunSpeed = 18,
+    MinRunSpeed = 0,
     MaxSpeed = 70,
-    -- Quadratic slowdown: speed loss accelerates as elapsed time increases.
-    Deceleration = 0.3333333333,
+    -- The runner slows progressively and reaches a complete stop after six seconds.
+    DecelerationDuration = 6,
     LateralSpeed = 28,
     TrackWidth = 44,
     BaseBiomeLength = 400,
