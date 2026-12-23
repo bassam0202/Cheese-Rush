@@ -1,4 +1,6 @@
--- Server-owned race state. Clients send only input intent, never distance or rewards.
+-- Server-authoritative runner movement.
+-- Clients send only lateral input and a jump request; distance and progression
+-- are measured and enforced by the server.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -23,6 +25,50 @@ local function getOrCreateRemote(name)
     return remote
 end
 
+local function calculateDuration(cheeseLevel)
+    return GameConfig.Race.BaseRunDuration
+        + cheeseLevel * GameConfig.Race.RunDurationPerCheeseLevel
+end
+
+local function calculateMaxDistance(speed, duration)
+    return math.min(GameConfig.Race.FinishDistance, speed * duration)
+end
+
+local function prepareCharacter(player, state)
+    local character = player.Character
+    if not character then return nil, nil end
+
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    local root = character:FindFirstChild("HumanoidRootPart")
+    if not humanoid or not root then return nil, nil end
+
+    if state.Character ~= character then
+        state.Character = character
+        state.StartZ = root.Position.Z
+        state.Distance = 0
+        state.Elapsed = 0
+        state.Finished = false
+        state.LastJumpAt = -math.huge
+
+        humanoid.AutoRotate = false
+        humanoid.WalkSpeed = 0
+        humanoid.UseJumpPower = true
+        humanoid.JumpPower = 0
+
+        -- Face down the track (+Z). Server ownership keeps the auto-run speed
+        -- and lateral limits authoritative rather than client-controlled.
+        root.CFrame = CFrame.lookAt(
+            root.Position,
+            root.Position + Vector3.new(0, 0, 1)
+        )
+        pcall(function()
+            root:SetNetworkOwner(nil)
+        end)
+    end
+
+    return humanoid, root
+end
+
 function RaceService.Init()
     remotesFolder = ReplicatedStorage:FindFirstChild("Remotes")
     if not remotesFolder then
@@ -36,13 +82,21 @@ function RaceService.Init()
 
     raceInputRemote.OnServerEvent:Connect(function(player, input)
         local state = states[player]
-        if not state or typeof(input) ~= "table" then return end
-        local lane = input.Lane
-        if typeof(lane) == "number" and lane == lane then
-            state.Lane = math.clamp(lane, -1, 1)
+        if not state or state.Finished or typeof(input) ~= "table" then return end
+
+        local now = os.clock()
+        if now - state.LastInputAt < 0.02 then return end
+        state.LastInputAt = now
+
+        local lateral = input.Lateral
+        if typeof(lateral) == "number" and lateral == lateral
+            and lateral > -math.huge and lateral < math.huge then
+            state.Lateral = math.clamp(lateral, -1, 1)
         end
-        if input.Jump == true then
+
+        if input.Jump == true and now - state.LastJumpRequestAt >= 0.15 then
             state.JumpRequested = true
+            state.LastJumpRequestAt = now
         end
     end)
 
@@ -53,16 +107,62 @@ function RaceService.Init()
     local broadcastAccumulator = 0
     RunService.Heartbeat:Connect(function(dt)
         for player, state in pairs(states) do
-            if player.Parent == Players and not state.Finished then
-                state.Distance += state.Speed * dt
-                if state.Distance >= GameConfig.Race.FinishDistance then
-                    state.Distance = GameConfig.Race.FinishDistance
-                    state.Finished = true
+            if player.Parent == Players then
+                local humanoid, root = prepareCharacter(player, state)
+
+                if humanoid and root and humanoid.Health > 0 then
+                    if not state.Finished then
+                        state.Elapsed += dt
+
+                        local currentVelocity = root.AssemblyLinearVelocity
+                        local lateralVelocity = state.Lateral * GameConfig.Race.LateralSpeed
+
+                        -- Invisible track walls are the physical boundary. These
+                        -- checks also prevent the controller from pushing outward
+                        -- once the character reaches either edge.
+                        local halfWidth = GameConfig.Race.TrackWidth / 2 - 2
+                        if root.Position.X <= -halfWidth and lateralVelocity < 0 then
+                            lateralVelocity = 0
+                        elseif root.Position.X >= halfWidth and lateralVelocity > 0 then
+                            lateralVelocity = 0
+                        end
+
+                        local verticalVelocity = currentVelocity.Y
+                        if state.JumpRequested then
+                            if humanoid.FloorMaterial ~= Enum.Material.Air
+                                and os.clock() - state.LastJumpAt >= GameConfig.Race.JumpCooldown then
+                                verticalVelocity = GameConfig.Race.JumpPower
+                                state.LastJumpAt = os.clock()
+                                humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+                            end
+                            state.JumpRequested = false
+                        end
+
+                        root.AssemblyLinearVelocity = Vector3.new(
+                            lateralVelocity,
+                            verticalVelocity,
+                            state.Speed
+                        )
+
+                        state.Distance = math.max(
+                            state.Distance,
+                            math.max(0, root.Position.Z - state.StartZ)
+                        )
+
+                        if state.Distance >= state.MaxDistance
+                            or state.Elapsed >= state.Duration then
+                            state.Distance = math.min(state.Distance, state.MaxDistance)
+                            state.Finished = true
+                            state.Lateral = 0
+                            root.AssemblyLinearVelocity = Vector3.zero
+                        end
+                    else
+                        root.AssemblyLinearVelocity = Vector3.zero
+                    end
                 end
             end
         end
 
-        -- Avoid sending a state packet every rendered frame.
         broadcastAccumulator += dt
         if broadcastAccumulator >= 0.1 then
             broadcastAccumulator = 0
@@ -71,8 +171,12 @@ function RaceService.Init()
                     raceStateRemote:FireClient(player, {
                         Distance = state.Distance,
                         Speed = state.Speed,
-                        Lane = state.Lane,
+                        Lateral = state.Lateral,
                         Finished = state.Finished,
+                        MaxDistance = state.MaxDistance,
+                        Duration = state.Duration,
+                        Elapsed = state.Elapsed,
+                        CheeseLevel = state.CheeseLevel,
                     })
                 end
             end
@@ -80,20 +184,45 @@ function RaceService.Init()
     end)
 end
 
-function RaceService.Start(player, speed)
+function RaceService.Start(player, speed, cheeseLevel)
+    cheeseLevel = math.max(0, math.floor(cheeseLevel or 0))
+    speed = math.clamp(speed, GameConfig.Race.BaseSpeed, GameConfig.Race.MaxSpeed)
+    local duration = calculateDuration(cheeseLevel)
+
     states[player] = {
         Distance = 0,
-        Speed = math.clamp(speed, GameConfig.Race.BaseSpeed, GameConfig.Race.MaxSpeed),
-        Lane = 0,
+        Speed = speed,
+        CheeseLevel = cheeseLevel,
+        Duration = duration,
+        MaxDistance = calculateMaxDistance(speed, duration),
+        Elapsed = 0,
+        Lateral = 0,
         JumpRequested = false,
+        LastJumpAt = -math.huge,
+        LastJumpRequestAt = -math.huge,
+        LastInputAt = 0,
         Finished = false,
+        Character = nil,
+        StartZ = nil,
     }
 end
 
 function RaceService.SetSpeed(player, speed)
     local state = states[player]
     if not state or typeof(speed) ~= "number" then return false end
+
     state.Speed = math.clamp(speed, GameConfig.Race.BaseSpeed, GameConfig.Race.MaxSpeed)
+    state.MaxDistance = calculateMaxDistance(state.Speed, state.Duration)
+    return true
+end
+
+function RaceService.SetCheeseLevel(player, cheeseLevel)
+    local state = states[player]
+    if not state or typeof(cheeseLevel) ~= "number" then return false end
+
+    state.CheeseLevel = math.max(0, math.floor(cheeseLevel))
+    state.Duration = calculateDuration(state.CheeseLevel)
+    state.MaxDistance = calculateMaxDistance(state.Speed, state.Duration)
     return true
 end
 
