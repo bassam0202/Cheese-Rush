@@ -1,5 +1,5 @@
--- Minimal circular jump cooldown HUD.
--- The ring fills clockwise as the server-validated cooldown recharges.
+-- Minimal circular jump button with a clockwise cooldown ring.
+-- The server remains authoritative for jump eligibility and cooldown.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -24,88 +24,60 @@ screenGui.IgnoreGuiInset = true
 screenGui.DisplayOrder = 20
 screenGui.Parent = playerGui
 
-local container = Instance.new("Frame")
-container.Name = "JumpIndicator"
-container.AnchorPoint = Vector2.new(0, 1)
-container.Position = UDim2.new(0, 24, 1, -18)
-container.Size = UDim2.fromOffset(104, 122)
-container.BackgroundTransparency = 1
-container.Parent = screenGui
-
 local orb = Instance.new("TextButton")
 orb.Name = "JumpOrb"
-orb.Size = UDim2.fromOffset(100, 100)
-orb.Position = UDim2.fromOffset(2, 0)
+orb.AnchorPoint = Vector2.new(0, 1)
+orb.Position = UDim2.new(0, 24, 1, -24)
+orb.Size = UDim2.fromOffset(96, 96)
 orb.BackgroundColor3 = Color3.fromRGB(25, 35, 52)
 orb.BorderSizePixel = 0
 orb.Text = ""
 orb.AutoButtonColor = false
 orb.Active = true
 orb.Selectable = true
-orb.Parent = container
+orb.Parent = screenGui
 
 local orbCorner = Instance.new("UICorner")
 orbCorner.CornerRadius = UDim.new(1, 0)
 orbCorner.Parent = orb
 
 local orbStroke = Instance.new("UIStroke")
-orbStroke.Color = Color3.fromRGB(102, 127, 151)
+orbStroke.Color = Color3.fromRGB(112, 231, 166)
 orbStroke.Thickness = 2
-orbStroke.Transparency = 0.16
+orbStroke.Transparency = 0.08
 orbStroke.Parent = orb
 
-local orbGradient = Instance.new("UIGradient")
-orbGradient.Rotation = 35
-orbGradient.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(67, 91, 116)),
-    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(35, 49, 69)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(17, 25, 39)),
-})
-orbGradient.Parent = orb
-
-local inner = Instance.new("Frame")
-inner.Name = "OrbCenter"
-inner.AnchorPoint = Vector2.new(0.5, 0.5)
-inner.Position = UDim2.fromScale(0.5, 0.5)
-inner.Size = UDim2.fromOffset(61, 61)
-inner.BackgroundColor3 = Color3.fromRGB(20, 29, 43)
-inner.BackgroundTransparency = 0.08
-inner.BorderSizePixel = 0
-inner.Parent = orb
-
-local innerCorner = Instance.new("UICorner")
-innerCorner.CornerRadius = UDim.new(1, 0)
-innerCorner.Parent = inner
-
-local icon = Instance.new("TextLabel")
-icon.Name = "JumpIcon"
-icon.BackgroundTransparency = 1
-icon.Position = UDim2.fromOffset(0, 3)
-icon.Size = UDim2.new(1, 0, 0, 34)
-icon.Font = Enum.Font.GothamBlack
-icon.Text = "↑"
-icon.TextColor3 = Color3.fromRGB(255, 225, 160)
-icon.TextSize = 32
-icon.Parent = inner
+local arrow = Instance.new("TextLabel")
+arrow.Name = "JumpArrow"
+arrow.BackgroundTransparency = 1
+arrow.AnchorPoint = Vector2.new(0.5, 0.5)
+arrow.Position = UDim2.fromScale(0.5, 0.47)
+arrow.Size = UDim2.fromOffset(76, 78)
+arrow.Font = Enum.Font.GothamBlack
+arrow.Text = "↑"
+arrow.TextColor3 = Color3.fromRGB(255, 255, 255)
+arrow.TextSize = 62
+arrow.Parent = orb
 
 local timer = Instance.new("TextLabel")
 timer.Name = "CooldownText"
 timer.BackgroundTransparency = 1
-timer.Position = UDim2.fromOffset(0, 37)
-timer.Size = UDim2.new(1, 0, 0, 15)
+timer.AnchorPoint = Vector2.new(0.5, 1)
+timer.Position = UDim2.new(0.5, 0, 1, -11)
+timer.Size = UDim2.fromOffset(48, 17)
 timer.Font = Enum.Font.GothamBold
-timer.Text = "PULO"
-timer.TextColor3 = Color3.fromRGB(124, 231, 166)
-timer.TextSize = 10
-timer.Parent = inner
+timer.Text = ""
+timer.TextColor3 = Color3.fromRGB(255, 205, 135)
+timer.TextSize = 11
+timer.Parent = orb
 
-local DOT_COUNT = 24
+local DOT_COUNT = 20
 local DOT_RADIUS = 43
-local DOT_SIZE = 6
+local DOT_SIZE = 5
 local dots = {}
 
 for index = 1, DOT_COUNT do
-    -- Start at twelve o'clock; positive screen Y makes the fill move clockwise.
+    -- Dot 1 starts at twelve o'clock; the following dots progress clockwise.
     local angle = (-math.pi / 2) + ((index - 1) / DOT_COUNT) * (math.pi * 2)
     local dot = Instance.new("Frame")
     dot.Name = string.format("ChargeDot%02d", index)
@@ -122,23 +94,12 @@ for index = 1, DOT_COUNT do
     dot.ZIndex = 3
     dot.Parent = orb
 
-    local dotCorner = Instance.new("UICorner")
-    dotCorner.CornerRadius = UDim.new(1, 0)
-    dotCorner.Parent = dot
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(1, 0)
+    corner.Parent = dot
 
     dots[index] = dot
 end
-
-local keyHint = Instance.new("TextLabel")
-keyHint.Name = "JumpKeyHint"
-keyHint.BackgroundTransparency = 1
-keyHint.Position = UDim2.fromOffset(0, 101)
-keyHint.Size = UDim2.fromOffset(104, 16)
-keyHint.Font = Enum.Font.GothamBold
-keyHint.Text = UserInputService.TouchEnabled and "TOQUE PARA PULAR" or "ESPAÇO"
-keyHint.TextColor3 = Color3.fromRGB(197, 207, 220)
-keyHint.TextSize = 10
-keyHint.Parent = container
 
 local lastServerRemaining = player:GetAttribute("JumpCooldownRemaining")
 if typeof(lastServerRemaining) ~= "number" then
@@ -156,7 +117,7 @@ end)
 
 local function requestJump()
     if player:GetAttribute("RaceStarted") ~= true then
-        -- In the lobby, keep the normal Roblox jump behavior.
+        -- In the lobby, preserve standard Roblox jumping.
         local character = player.Character
         local humanoid = character and character:FindFirstChildOfClass("Humanoid")
         if humanoid then
@@ -165,7 +126,7 @@ local function requestJump()
         return
     end
 
-    -- During the race, the server validates whether the jump is allowed.
+    -- During the race, the server validates the jump request and cooldown.
     raceInput:FireServer({ Jump = true })
 end
 
@@ -177,7 +138,7 @@ RunService.RenderStepped:Connect(function()
         cooldown = GameConfig.Race.JumpCooldown
     end
 
-    -- Smooth the server's 10 Hz cooldown snapshots for a continuous ring animation.
+    -- Smooth the server's cooldown snapshots between network updates.
     local remaining = math.max(0, lastServerRemaining - (os.clock() - lastServerUpdateAt))
     remaining = math.clamp(remaining, 0, cooldown)
     local progress = math.clamp(1 - (remaining / cooldown), 0, 1)
@@ -185,28 +146,20 @@ RunService.RenderStepped:Connect(function()
     local litDots = math.floor(progress * DOT_COUNT + 0.5)
 
     local chargeColor = ready
-        and Color3.fromRGB(117, 231, 164)
+        and Color3.fromRGB(112, 231, 166)
         or Color3.fromRGB(255, 190, 100)
 
     for index, dot in ipairs(dots) do
-        if index <= litDots then
-            dot.BackgroundColor3 = chargeColor
-            dot.BackgroundTransparency = 0
-        else
-            dot.BackgroundColor3 = Color3.fromRGB(67, 81, 99)
-            dot.BackgroundTransparency = 0.08
-        end
+        dot.BackgroundColor3 = index <= litDots
+            and chargeColor
+            or Color3.fromRGB(67, 81, 99)
     end
 
-    if ready then
-        timer.Text = "PULO"
-        timer.TextColor3 = Color3.fromRGB(124, 231, 166)
-        icon.TextColor3 = Color3.fromRGB(255, 225, 160)
-        orbStroke.Color = Color3.fromRGB(117, 231, 164)
-    else
-        timer.Text = string.format("%.1fs", remaining)
-        timer.TextColor3 = Color3.fromRGB(255, 198, 119)
-        icon.TextColor3 = Color3.fromRGB(255, 205, 138)
-        orbStroke.Color = Color3.fromRGB(255, 190, 100)
-    end
+    arrow.TextColor3 = ready
+        and Color3.fromRGB(255, 255, 255)
+        or Color3.fromRGB(205, 211, 220)
+    orbStroke.Color = chargeColor
+
+    timer.Text = ready and "" or string.format("%.1f", remaining)
+    timer.TextColor3 = chargeColor
 end)
