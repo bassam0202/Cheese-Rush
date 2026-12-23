@@ -31,40 +31,51 @@ local function calculateDuration(cheeseLevel)
 end
 
 local function getSpeedAtElapsed(startSpeed, elapsed)
-    local minimumSpeed = GameConfig.Race.MinRunSpeed
-    local deceleration = GameConfig.Race.Deceleration
+    local stopDuration = GameConfig.Race.DecelerationDuration
     local elapsedTime = math.max(0, elapsed)
 
-    -- Quadratic slowdown: the longer the run lasts, the faster speed is lost.
-    return math.max(
-        minimumSpeed,
-        startSpeed - deceleration * elapsedTime * elapsedTime
-    )
+    if stopDuration <= 0 or elapsedTime >= stopDuration then
+        return 0
+    end
+
+    -- Quadratic easing: speed loss becomes stronger as elapsed time increases.
+    local progress = elapsedTime / stopDuration
+    return math.max(0, startSpeed * (1 - progress * progress))
 end
 
 local function calculateMaxDistance(startSpeed, duration)
-    local minimumSpeed = GameConfig.Race.MinRunSpeed
-    local deceleration = GameConfig.Race.Deceleration
-
-    if deceleration <= 0 or startSpeed <= minimumSpeed then
-        return math.min(GameConfig.Race.FinishDistance, startSpeed * duration)
+    local stopDuration = GameConfig.Race.DecelerationDuration
+    if stopDuration <= 0 or startSpeed <= 0 or duration <= 0 then
+        return 0
     end
 
-    -- Solve startSpeed - deceleration * t^2 = minimumSpeed.
-    local timeToMinimum = math.sqrt((startSpeed - minimumSpeed) / deceleration)
-    local decelerationTime = math.min(duration, timeToMinimum)
+    local movingTime = math.min(duration, stopDuration)
 
-    -- Integral of the quadratic speed curve:
-    -- distance = startSpeed*t - (deceleration*t^3)/3.
-    local distanceDuringDeceleration =
-        startSpeed * decelerationTime
-        - (deceleration * decelerationTime * decelerationTime * decelerationTime) / 3
+    -- Integral of speed = startSpeed * (1 - (t / stopDuration)^2).
+    local totalDistance = startSpeed * (
+        movingTime - (movingTime * movingTime * movingTime)
+            / (3 * stopDuration * stopDuration)
+    )
 
-    local timeAtMinimum = math.max(0, duration - decelerationTime)
-    local totalDistance =
-        distanceDuringDeceleration + minimumSpeed * timeAtMinimum
+    return math.min(GameConfig.Race.FinishDistance, math.max(0, totalDistance))
+end
 
-    return math.min(GameConfig.Race.FinishDistance, totalDistance)
+local function resetRaceStateForRespawn(state)
+    -- A new character gets a fresh attempt and must cross the start trigger again.
+    -- Reset Finished as well as Active, otherwise Begin can reject every later run.
+    state.Active = false
+    state.Character = nil
+    state.StartZ = nil
+    state.Distance = 0
+    state.Elapsed = 0
+    state.Speed = state.StartSpeed
+    state.MaxDistance = calculateMaxDistance(state.StartSpeed, state.Duration)
+    state.Lateral = 0
+    state.JumpRequested = false
+    state.LastJumpAt = -math.huge
+    state.LastJumpRequestAt = -math.huge
+    state.LastInputAt = 0
+    state.Finished = false
 end
 
 local function prepareCharacter(player, state)
@@ -134,6 +145,10 @@ function RaceService.Init()
     end)
 
     Players.PlayerRemoving:Connect(function(player)
+        local state = states[player]
+        if state and state.CharacterAddedConnection then
+            state.CharacterAddedConnection:Disconnect()
+        end
         states[player] = nil
     end)
 
@@ -172,14 +187,11 @@ function RaceService.Init()
     local broadcastAccumulator = 0
     RunService.Heartbeat:Connect(function(dt)
         for player, state in pairs(states) do
-            if player.Parent == Players and state.Active then
-                if state.Character and state.Character ~= player.Character then
-                    -- A respawn returns the player to the staging area.
-                    state.Active = false
-                    state.Character = nil
-                    state.Lateral = 0
-                    state.JumpRequested = false
-                end
+            if player.Parent == Players
+                and state.Character
+                and state.Character ~= player.Character then
+                -- Fallback if the character changes before CharacterAdded is processed.
+                resetRaceStateForRespawn(state)
             end
 
             if player.Parent == Players and state.Active then
@@ -226,8 +238,10 @@ function RaceService.Init()
                         )
 
                         if state.Distance >= state.MaxDistance
+                            or state.Elapsed >= GameConfig.Race.DecelerationDuration
                             or state.Elapsed >= state.Duration then
                             state.Distance = math.min(state.Distance, state.MaxDistance)
+                            state.Speed = 0
                             state.Finished = true
                             state.Lateral = 0
                             local finishVelocity = root.AssemblyLinearVelocity
@@ -275,7 +289,12 @@ function RaceService.Start(player, speed, cheeseLevel)
     speed = math.clamp(speed, GameConfig.Race.BaseSpeed, GameConfig.Race.MaxSpeed)
     local duration = calculateDuration(cheeseLevel)
 
-    states[player] = {
+    local previousState = states[player]
+    if previousState and previousState.CharacterAddedConnection then
+        previousState.CharacterAddedConnection:Disconnect()
+    end
+
+    local state = {
         Distance = 0,
         Active = false,
         StartSpeed = speed,
@@ -292,7 +311,13 @@ function RaceService.Start(player, speed, cheeseLevel)
         Finished = false,
         Character = nil,
         StartZ = nil,
+        CharacterAddedConnection = nil,
     }
+    states[player] = state
+
+    state.CharacterAddedConnection = player.CharacterAdded:Connect(function()
+        resetRaceStateForRespawn(state)
+    end)
 end
 
 function RaceService.Begin(player)
@@ -313,9 +338,13 @@ function RaceService.Begin(player)
     state.StartZ = nil
     state.Distance = 0
     state.Elapsed = 0
+    state.Speed = state.StartSpeed
+    state.MaxDistance = calculateMaxDistance(state.StartSpeed, state.Duration)
     state.Lateral = 0
     state.JumpRequested = false
     state.LastJumpAt = -math.huge
+    state.LastJumpRequestAt = -math.huge
+    state.LastInputAt = 0
     state.Finished = false
     return true
 end
