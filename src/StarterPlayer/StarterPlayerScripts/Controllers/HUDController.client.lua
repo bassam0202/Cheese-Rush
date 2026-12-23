@@ -75,20 +75,54 @@ centerStroke.Thickness = 1
 centerStroke.Transparency = 0.5
 centerStroke.Parent = center
 
--- A single clean jump arrow replaces the hand-drawn runner silhouette.
-local arrow = Instance.new("TextLabel")
+-- A bold geometric jump arrow, built from rounded UI shapes.
+local arrow = Instance.new("Frame")
 arrow.Name = "JumpArrow"
 arrow.AnchorPoint = Vector2.new(0.5, 0.5)
-arrow.Position = UDim2.fromScale(0.5, 0.47)
-arrow.Size = UDim2.fromOffset(60, 66)
+arrow.Position = UDim2.fromScale(0.5, 0.46)
+arrow.Size = UDim2.fromOffset(54, 58)
 arrow.BackgroundTransparency = 1
-arrow.Font = Enum.Font.GothamBlack
-arrow.Text = "↑"
-arrow.TextColor3 = Color3.fromRGB(248, 250, 252)
-arrow.TextSize = 66
 arrow.ZIndex = 5
 arrow.Parent = center
 
+local function makeArrowPiece(name, position, size, rotation)
+    local piece = Instance.new("Frame")
+    piece.Name = name
+    piece.AnchorPoint = Vector2.new(0.5, 0.5)
+    piece.Position = position
+    piece.Size = size
+    piece.Rotation = rotation
+    piece.BackgroundColor3 = Color3.fromRGB(248, 250, 252)
+    piece.BorderSizePixel = 0
+    piece.ZIndex = 5
+    piece.Parent = arrow
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(1, 0)
+    corner.Parent = piece
+
+    return piece
+end
+
+-- Wide head and sturdy stem create a clear, readable jump symbol.
+makeArrowPiece(
+    "ArrowHeadLeft",
+    UDim2.fromOffset(16, 16),
+    UDim2.fromOffset(27, 8),
+    -45
+)
+makeArrowPiece(
+    "ArrowHeadRight",
+    UDim2.fromOffset(38, 16),
+    UDim2.fromOffset(27, 8),
+    45
+)
+makeArrowPiece(
+    "ArrowStem",
+    UDim2.fromOffset(27, 35),
+    UDim2.fromOffset(8, 34),
+    0
+)
 
 local DOT_COUNT = 32
 local DOT_RADIUS = 45
