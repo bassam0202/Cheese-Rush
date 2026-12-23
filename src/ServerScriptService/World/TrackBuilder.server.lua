@@ -126,6 +126,35 @@ startHeader.Material = Enum.Material.SmoothPlastic
 startHeader.Color = Color3.fromRGB(239, 190, 74)
 startHeader.Parent = startingArea
 
+local startSign = Instance.new("BillboardGui")
+startSign.Name = "StartSign"
+startSign.Adornee = startHeader
+startSign.Size = UDim2.fromOffset(330, 58)
+startSign.StudsOffset = Vector3.new(0, 2.6, 0)
+startSign.AlwaysOnTop = true
+startSign.Parent = startHeader
+
+local startSignText = Instance.new("TextLabel")
+startSignText.Name = "Instruction"
+startSignText.Size = UDim2.fromScale(1, 1)
+startSignText.BackgroundColor3 = Color3.fromRGB(24, 34, 49)
+startSignText.BackgroundTransparency = 0.08
+startSignText.BorderSizePixel = 0
+startSignText.Font = Enum.Font.GothamBlack
+startSignText.Text = "ATRAVESSE PARA COMEÇAR"
+startSignText.TextColor3 = Color3.fromRGB(255, 225, 153)
+startSignText.TextScaled = true
+startSignText.Parent = startSign
+
+local startSignCorner = Instance.new("UICorner")
+startSignCorner.CornerRadius = UDim.new(0, 10)
+startSignCorner.Parent = startSignText
+
+local startSignPadding = Instance.new("UIPadding")
+startSignPadding.PaddingLeft = UDim.new(0, 10)
+startSignPadding.PaddingRight = UDim.new(0, 10)
+startSignPadding.Parent = startSignText
+
 -- Invisible side barriers keep free lateral movement inside the playable track.
 for _, side in ipairs({ -1, 1 }) do
     local wall = Instance.new("Part")
