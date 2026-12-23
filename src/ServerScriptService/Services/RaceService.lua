@@ -30,8 +30,31 @@ local function calculateDuration(cheeseLevel)
         + cheeseLevel * GameConfig.Race.RunDurationPerCheeseLevel
 end
 
-local function calculateMaxDistance(speed, duration)
-    return math.min(GameConfig.Race.FinishDistance, speed * duration)
+local function getSpeedAtElapsed(startSpeed, elapsed)
+    return math.max(
+        GameConfig.Race.MinRunSpeed,
+        startSpeed - GameConfig.Race.Deceleration * elapsed
+    )
+end
+
+local function calculateMaxDistance(startSpeed, duration)
+    local minimumSpeed = GameConfig.Race.MinRunSpeed
+    local deceleration = GameConfig.Race.Deceleration
+
+    if deceleration <= 0 or startSpeed <= minimumSpeed then
+        return math.min(GameConfig.Race.FinishDistance, startSpeed * duration)
+    end
+
+    local timeToMinimum = (startSpeed - minimumSpeed) / deceleration
+    local decelerationTime = math.min(duration, timeToMinimum)
+    local speedAtEndOfDeceleration = getSpeedAtElapsed(startSpeed, decelerationTime)
+
+    local distanceDuringDeceleration =
+        ((startSpeed + speedAtEndOfDeceleration) / 2) * decelerationTime
+    local timeAtMinimum = math.max(0, duration - decelerationTime)
+    local totalDistance = distanceDuringDeceleration + minimumSpeed * timeAtMinimum
+
+    return math.min(GameConfig.Race.FinishDistance, totalDistance)
 end
 
 local function prepareCharacter(player, state)
@@ -113,6 +136,7 @@ function RaceService.Init()
                 if humanoid and root and humanoid.Health > 0 then
                     if not state.Finished then
                         state.Elapsed += dt
+                        state.Speed = getSpeedAtElapsed(state.StartSpeed, state.Elapsed)
 
                         local currentVelocity = root.AssemblyLinearVelocity
                         local lateralVelocity = state.Lateral * GameConfig.Race.LateralSpeed
@@ -179,6 +203,13 @@ function RaceService.Init()
                         Duration = state.Duration,
                         Elapsed = state.Elapsed,
                         CheeseLevel = state.CheeseLevel,
+                        StartSpeed = state.StartSpeed,
+                        MinSpeed = GameConfig.Race.MinRunSpeed,
+                        JumpCooldown = GameConfig.Race.JumpCooldown,
+                        JumpCooldownRemaining = math.max(
+                            0,
+                            GameConfig.Race.JumpCooldown - (os.clock() - state.LastJumpAt)
+                        ),
                     })
                 end
             end
@@ -193,6 +224,7 @@ function RaceService.Start(player, speed, cheeseLevel)
 
     states[player] = {
         Distance = 0,
+        StartSpeed = speed,
         Speed = speed,
         CheeseLevel = cheeseLevel,
         Duration = duration,
@@ -213,8 +245,9 @@ function RaceService.SetSpeed(player, speed)
     local state = states[player]
     if not state or typeof(speed) ~= "number" then return false end
 
-    state.Speed = math.clamp(speed, GameConfig.Race.BaseSpeed, GameConfig.Race.MaxSpeed)
-    state.MaxDistance = calculateMaxDistance(state.Speed, state.Duration)
+    state.StartSpeed = math.clamp(speed, GameConfig.Race.BaseSpeed, GameConfig.Race.MaxSpeed)
+    state.Speed = getSpeedAtElapsed(state.StartSpeed, state.Elapsed)
+    state.MaxDistance = calculateMaxDistance(state.StartSpeed, state.Duration)
     return true
 end
 
@@ -224,7 +257,7 @@ function RaceService.SetCheeseLevel(player, cheeseLevel)
 
     state.CheeseLevel = math.max(0, math.floor(cheeseLevel))
     state.Duration = calculateDuration(state.CheeseLevel)
-    state.MaxDistance = calculateMaxDistance(state.Speed, state.Duration)
+    state.MaxDistance = calculateMaxDistance(state.StartSpeed, state.Duration)
     return true
 end
 
