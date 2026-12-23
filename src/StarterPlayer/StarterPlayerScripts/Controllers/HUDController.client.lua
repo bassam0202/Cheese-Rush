@@ -52,7 +52,7 @@ keyHint.BackgroundColor3 = Color3.fromRGB(48, 58, 75)
 keyHint.Position = UDim2.new(1, -62, 0, 7)
 keyHint.Size = UDim2.fromOffset(48, 20)
 keyHint.Font = Enum.Font.GothamBold
-keyHint.Text = "SPACE"
+keyHint.Text = "ESPAÇO"
 keyHint.TextColor3 = Color3.fromRGB(225, 232, 240)
 keyHint.TextSize = 10
 keyHint.Parent = panel
@@ -97,17 +97,25 @@ local barFillCorner = Instance.new("UICorner")
 barFillCorner.CornerRadius = UDim.new(1, 0)
 barFillCorner.Parent = barFill
 
+local lastServerRemaining = player:GetAttribute("JumpCooldownRemaining") or 0
+local lastServerUpdateAt = os.clock()
+
+player:GetAttributeChangedSignal("JumpCooldownRemaining"):Connect(function()
+    local value = player:GetAttribute("JumpCooldownRemaining")
+    if typeof(value) == "number" then
+        lastServerRemaining = value
+        lastServerUpdateAt = os.clock()
+    end
+end)
+
 RunService.RenderStepped:Connect(function()
     local cooldown = player:GetAttribute("JumpCooldown")
     if typeof(cooldown) ~= "number" or cooldown <= 0 then
         cooldown = GameConfig.Race.JumpCooldown
     end
 
-    local remaining = player:GetAttribute("JumpCooldownRemaining")
-    if typeof(remaining) ~= "number" then
-        remaining = 0
-    end
-
+    -- Smoothly count down between the server's 10 Hz authoritative updates.
+    local remaining = math.max(0, lastServerRemaining - (os.clock() - lastServerUpdateAt))
     remaining = math.clamp(remaining, 0, cooldown)
     local progress = math.clamp(1 - (remaining / cooldown), 0, 1)
     local ready = remaining <= 0.03
