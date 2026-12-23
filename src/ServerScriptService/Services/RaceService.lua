@@ -105,7 +105,7 @@ function RaceService.Init()
 
     raceInputRemote.OnServerEvent:Connect(function(player, input)
         local state = states[player]
-        if not state or state.Finished or typeof(input) ~= "table" then return end
+        if not state or not state.Active or state.Finished or typeof(input) ~= "table" then return end
 
         local now = os.clock()
         if now - state.LastInputAt < 0.02 then return end
@@ -127,10 +127,46 @@ function RaceService.Init()
         states[player] = nil
     end)
 
+    -- The player can explore the staging area first. Crossing the start trigger
+    -- is the only way to begin the automatic run.
+    task.spawn(function()
+        local track = workspace:WaitForChild("CheeseRushTrack", 30)
+        if not track then
+            warn("[CheeseRush] Track was not created; start trigger was not connected.")
+            return
+        end
+
+        local trigger = track:WaitForChild("StartTrigger", 30)
+        if not trigger or not trigger:IsA("BasePart") then
+            warn("[CheeseRush] StartTrigger is missing or invalid.")
+            return
+        end
+
+        trigger.Touched:Connect(function(hit)
+            local character = hit:FindFirstAncestorOfClass("Model")
+            if not character then return end
+
+            local player = Players:GetPlayerFromCharacter(character)
+            if player then
+                RaceService.Begin(player)
+            end
+        end)
+    end)
+
     local broadcastAccumulator = 0
     RunService.Heartbeat:Connect(function(dt)
         for player, state in pairs(states) do
-            if player.Parent == Players then
+            if player.Parent == Players and state.Active then
+                if state.Character and state.Character ~= player.Character then
+                    -- A respawn returns the player to the staging area.
+                    state.Active = false
+                    state.Character = nil
+                    state.Lateral = 0
+                    state.JumpRequested = false
+                end
+            end
+
+            if player.Parent == Players and state.Active then
                 local humanoid, root = prepareCharacter(player, state)
 
                 if humanoid and root and humanoid.Health > 0 then
@@ -210,6 +246,7 @@ function RaceService.Init()
                             0,
                             GameConfig.Race.JumpCooldown - (os.clock() - state.LastJumpAt)
                         ),
+                        Active = state.Active,
                     })
                 end
             end
@@ -224,6 +261,7 @@ function RaceService.Start(player, speed, cheeseLevel)
 
     states[player] = {
         Distance = 0,
+        Active = false,
         StartSpeed = speed,
         Speed = speed,
         CheeseLevel = cheeseLevel,
@@ -239,6 +277,31 @@ function RaceService.Start(player, speed, cheeseLevel)
         Character = nil,
         StartZ = nil,
     }
+end
+
+function RaceService.Begin(player)
+    local state = states[player]
+    if not state or state.Active or state.Finished then
+        return false
+    end
+
+    local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    if not character or not humanoid or not root or humanoid.Health <= 0 then
+        return false
+    end
+
+    state.Active = true
+    state.Character = nil
+    state.StartZ = nil
+    state.Distance = 0
+    state.Elapsed = 0
+    state.Lateral = 0
+    state.JumpRequested = false
+    state.LastJumpAt = -math.huge
+    state.Finished = false
+    return true
 end
 
 function RaceService.SetSpeed(player, speed)
