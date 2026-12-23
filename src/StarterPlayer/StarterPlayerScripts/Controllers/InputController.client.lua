@@ -11,7 +11,6 @@ local rightDown = false
 local gamepadX = 0
 local jumpQueued = false
 local dirty = true
-local lastAxis = 99
 local lastSend = 0
 local SEND_INTERVAL = 1 / 20
 
@@ -24,8 +23,8 @@ local function markDirty()
     dirty = true
 end
 
-UserInputService.InputBegan:Connect(function(input, processed)
-    if processed then return end
+UserInputService.InputBegan:Connect(function(input)
+    if UserInputService:GetFocusedTextBox() then return end
 
     if input.KeyCode == Enum.KeyCode.A or input.KeyCode == Enum.KeyCode.Left then
         leftDown = true
