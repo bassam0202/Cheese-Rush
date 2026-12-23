@@ -50,20 +50,31 @@ function RaceService.Init()
         states[player] = nil
     end)
 
+    local broadcastAccumulator = 0
     RunService.Heartbeat:Connect(function(dt)
         for player, state in pairs(states) do
-            if player.Parent == Players then
+            if player.Parent == Players and not state.Finished then
                 state.Distance += state.Speed * dt
                 if state.Distance >= GameConfig.Race.FinishDistance then
                     state.Distance = GameConfig.Race.FinishDistance
                     state.Finished = true
                 end
-                raceStateRemote:FireClient(player, {
-                    Distance = state.Distance,
-                    Speed = state.Speed,
-                    Lane = state.Lane,
-                    Finished = state.Finished,
-                })
+            end
+        end
+
+        -- Avoid sending a state packet every rendered frame.
+        broadcastAccumulator += dt
+        if broadcastAccumulator >= 0.1 then
+            broadcastAccumulator = 0
+            for player, state in pairs(states) do
+                if player.Parent == Players then
+                    raceStateRemote:FireClient(player, {
+                        Distance = state.Distance,
+                        Speed = state.Speed,
+                        Lane = state.Lane,
+                        Finished = state.Finished,
+                    })
+                end
             end
         end
     end)
@@ -77,6 +88,13 @@ function RaceService.Start(player, speed)
         JumpRequested = false,
         Finished = false,
     }
+end
+
+function RaceService.SetSpeed(player, speed)
+    local state = states[player]
+    if not state or typeof(speed) ~= "number" then return false end
+    state.Speed = math.clamp(speed, GameConfig.Race.BaseSpeed, GameConfig.Race.MaxSpeed)
+    return true
 end
 
 function RaceService.GetState(player)
