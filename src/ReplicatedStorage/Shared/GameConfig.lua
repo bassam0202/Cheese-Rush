@@ -1,14 +1,17 @@
--- Shared tuning values. The server remains authoritative for rewards and progression.
+-- Shared tuning values. The server remains authoritative for movement and progression.
 local GameConfig = {}
 
 GameConfig.Race = {
     BaseSpeed = 24,
     MaxSpeed = 70,
+    LateralSpeed = 28,
     TrackWidth = 44,
-    BiomeLength = 120,
-    StartingUnlockedBiomes = 1,
+    BiomeLength = 360,
+    BaseRunDuration = 15,
+    RunDurationPerCheeseLevel = 15,
     JumpPower = 52,
-    FinishDistance = 1800,
+    JumpCooldown = 0.5,
+    FinishDistance = 5400,
     RewardPerCheese = 1,
 }
 
@@ -23,12 +26,6 @@ GameConfig.Upgrades = {
         BaseCost = 75,
         CostMultiplier = 1.65,
         SizePerLevel = 0.08,
-        MaxLevel = 20,
-    },
-    Progression = {
-        BaseCost = 100,
-        CostMultiplier = 1.65,
-        BiomesPerLevel = 1,
         MaxLevel = 14,
     },
 }
