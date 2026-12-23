@@ -57,4 +57,7 @@ raceStateRemote.OnClientEvent:Connect(function(state)
     if typeof(state.Finished) == "boolean" then
         player:SetAttribute("RaceFinished", state.Finished)
     end
+    if typeof(state.Active) == "boolean" then
+        player:SetAttribute("RaceStarted", state.Active)
+    end
 end)
