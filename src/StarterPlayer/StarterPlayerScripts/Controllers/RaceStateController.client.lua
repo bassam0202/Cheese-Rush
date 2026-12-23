@@ -1,6 +1,5 @@
--- Receives authoritative race updates from the server.
--- The local player attributes make the latest values available to future HUD
--- controllers without trusting client-provided distance, speed, or rewards.
+-- Receives server-authored race updates and exposes them as player attributes
+-- for the HUD and biome progression UI.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -16,22 +15,29 @@ local function isFiniteNumber(value)
 end
 
 raceStateRemote.OnClientEvent:Connect(function(state)
-    if typeof(state) ~= "table" then
-        return
-    end
+    if typeof(state) ~= "table" then return end
 
     if isFiniteNumber(state.Distance) then
         player:SetAttribute("RaceDistance", math.max(0, state.Distance))
     end
-
     if isFiniteNumber(state.Speed) then
         player:SetAttribute("RaceSpeed", math.max(0, state.Speed))
     end
-
-    if isFiniteNumber(state.Lane) then
-        player:SetAttribute("RaceLane", math.clamp(state.Lane, -1, 1))
+    if isFiniteNumber(state.Lateral) then
+        player:SetAttribute("RaceLateral", math.clamp(state.Lateral, -1, 1))
     end
-
+    if isFiniteNumber(state.MaxDistance) then
+        player:SetAttribute("RaceMaxDistance", math.max(0, state.MaxDistance))
+    end
+    if isFiniteNumber(state.Duration) then
+        player:SetAttribute("RaceDuration", math.max(0, state.Duration))
+    end
+    if isFiniteNumber(state.Elapsed) then
+        player:SetAttribute("RaceElapsed", math.max(0, state.Elapsed))
+    end
+    if isFiniteNumber(state.CheeseLevel) then
+        player:SetAttribute("CheeseLevel", math.max(0, state.CheeseLevel))
+    end
     if typeof(state.Finished) == "boolean" then
         player:SetAttribute("RaceFinished", state.Finished)
     end
