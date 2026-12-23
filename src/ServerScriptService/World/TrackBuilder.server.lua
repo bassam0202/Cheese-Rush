@@ -9,6 +9,13 @@ folder = Instance.new("Folder")
 folder.Name = "CheeseRushTrack"
 folder.Parent = workspace
 
+-- Replace the Baseplate template spawn with a dedicated staging-area spawn.
+for _, descendant in ipairs(workspace:GetDescendants()) do
+    if descendant:IsA("SpawnLocation") then
+        descendant:Destroy()
+    end
+end
+
 local segmentLength = GameConfig.Race.BiomeLength
 local width = GameConfig.Race.TrackWidth
 local totalLength = segmentLength * #GameConfig.Biomes
@@ -40,6 +47,84 @@ for index, biomeName in ipairs(GameConfig.Biomes) do
     segment:SetAttribute("BiomeName", biomeName)
     segment:SetAttribute("BiomeIndex", index)
 end
+
+-- Staging area sits behind the race course. Players can walk and jump here
+-- with normal Roblox controls until they cross the start trigger.
+local startingArea = Instance.new("Model")
+startingArea.Name = "StartingArea"
+startingArea.Parent = folder
+
+local lobbyFloor = Instance.new("Part")
+lobbyFloor.Name = "LobbyFloor"
+lobbyFloor.Anchored = true
+lobbyFloor.Size = Vector3.new(72, 2, 72)
+lobbyFloor.Position = Vector3.new(0, -1, -46)
+lobbyFloor.Material = Enum.Material.Slate
+lobbyFloor.Color = Color3.fromRGB(62, 77, 88)
+lobbyFloor.Parent = startingArea
+
+local entryWalkway = Instance.new("Part")
+entryWalkway.Name = "EntryWalkway"
+entryWalkway.Anchored = true
+entryWalkway.Size = Vector3.new(28, 2, 12)
+entryWalkway.Position = Vector3.new(0, -1, -4)
+entryWalkway.Material = Enum.Material.SmoothPlastic
+entryWalkway.Color = Color3.fromRGB(210, 190, 120)
+entryWalkway.Parent = startingArea
+
+local lobbySpawn = Instance.new("SpawnLocation")
+lobbySpawn.Name = "LobbySpawn"
+lobbySpawn.Anchored = true
+lobbySpawn.Neutral = true
+lobbySpawn.AllowTeamChangeOnTouch = false
+lobbySpawn.Duration = 0
+lobbySpawn.Size = Vector3.new(9, 1, 9)
+lobbySpawn.Position = Vector3.new(0, 0.5, -50)
+lobbySpawn.Material = Enum.Material.Neon
+lobbySpawn.Color = Color3.fromRGB(238, 192, 75)
+lobbySpawn.Parent = startingArea
+
+local startTrigger = Instance.new("Part")
+startTrigger.Name = "StartTrigger"
+startTrigger.Anchored = true
+startTrigger.CanCollide = false
+startTrigger.CanTouch = true
+startTrigger.CanQuery = false
+startTrigger.Transparency = 1
+startTrigger.Size = Vector3.new(width, 14, 4)
+startTrigger.Position = Vector3.new(0, 7, 0)
+startTrigger.Parent = startingArea
+
+local startLine = Instance.new("Part")
+startLine.Name = "StartLine"
+startLine.Anchored = true
+startLine.CanCollide = false
+startLine.Size = Vector3.new(width, 0.18, 1.5)
+startLine.Position = Vector3.new(0, 0.1, 3)
+startLine.Material = Enum.Material.Neon
+startLine.Color = Color3.fromRGB(255, 213, 95)
+startLine.Parent = startingArea
+
+-- Visible start posts frame the entry to the running course.
+for _, side in ipairs({ -1, 1 }) do
+    local post = Instance.new("Part")
+    post.Name = side < 0 and "StartPostLeft" or "StartPostRight"
+    post.Anchored = true
+    post.Size = Vector3.new(1.5, 13, 1.5)
+    post.Position = Vector3.new(side * (width / 2 - 1), 6.5, 2)
+    post.Material = Enum.Material.SmoothPlastic
+    post.Color = Color3.fromRGB(239, 190, 74)
+    post.Parent = startingArea
+end
+
+local startHeader = Instance.new("Part")
+startHeader.Name = "StartHeader"
+startHeader.Anchored = true
+startHeader.Size = Vector3.new(width, 1.5, 1.5)
+startHeader.Position = Vector3.new(0, 13, 2)
+startHeader.Material = Enum.Material.SmoothPlastic
+startHeader.Color = Color3.fromRGB(239, 190, 74)
+startHeader.Parent = startingArea
 
 -- Invisible side barriers keep free lateral movement inside the playable track.
 for _, side in ipairs({ -1, 1 }) do
