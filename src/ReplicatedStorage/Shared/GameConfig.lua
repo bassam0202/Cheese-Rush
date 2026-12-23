@@ -5,7 +5,8 @@ GameConfig.Race = {
     BaseSpeed = 30,
     MinRunSpeed = 18,
     MaxSpeed = 70,
-    Deceleration = 2.0,
+    -- Quadratic slowdown: speed loss accelerates as elapsed time increases.
+    Deceleration = 0.3333333333,
     LateralSpeed = 28,
     TrackWidth = 44,
     BaseBiomeLength = 400,
