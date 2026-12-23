@@ -31,9 +31,14 @@ local function calculateDuration(cheeseLevel)
 end
 
 local function getSpeedAtElapsed(startSpeed, elapsed)
+    local minimumSpeed = GameConfig.Race.MinRunSpeed
+    local deceleration = GameConfig.Race.Deceleration
+    local elapsedTime = math.max(0, elapsed)
+
+    -- Quadratic slowdown: the longer the run lasts, the faster speed is lost.
     return math.max(
-        GameConfig.Race.MinRunSpeed,
-        startSpeed - GameConfig.Race.Deceleration * elapsed
+        minimumSpeed,
+        startSpeed - deceleration * elapsedTime * elapsedTime
     )
 end
 
@@ -45,14 +50,19 @@ local function calculateMaxDistance(startSpeed, duration)
         return math.min(GameConfig.Race.FinishDistance, startSpeed * duration)
     end
 
-    local timeToMinimum = (startSpeed - minimumSpeed) / deceleration
+    -- Solve startSpeed - deceleration * t^2 = minimumSpeed.
+    local timeToMinimum = math.sqrt((startSpeed - minimumSpeed) / deceleration)
     local decelerationTime = math.min(duration, timeToMinimum)
-    local speedAtEndOfDeceleration = getSpeedAtElapsed(startSpeed, decelerationTime)
 
+    -- Integral of the quadratic speed curve:
+    -- distance = startSpeed*t - (deceleration*t^3)/3.
     local distanceDuringDeceleration =
-        ((startSpeed + speedAtEndOfDeceleration) / 2) * decelerationTime
+        startSpeed * decelerationTime
+        - (deceleration * decelerationTime * decelerationTime * decelerationTime) / 3
+
     local timeAtMinimum = math.max(0, duration - decelerationTime)
-    local totalDistance = distanceDuringDeceleration + minimumSpeed * timeAtMinimum
+    local totalDistance =
+        distanceDuringDeceleration + minimumSpeed * timeAtMinimum
 
     return math.min(GameConfig.Race.FinishDistance, totalDistance)
 end
