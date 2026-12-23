@@ -14,6 +14,7 @@ local states = {}
 local remotesFolder
 local raceStateRemote
 local raceInputRemote
+local returnToSpawnRemote
 
 local function getOrCreateRemote(name)
     local remote = remotesFolder:FindFirstChild(name)
@@ -76,6 +77,8 @@ local function resetRaceStateForRespawn(state)
     state.LastJumpRequestAt = -math.huge
     state.LastInputAt = 0
     state.Finished = false
+    state.ReturnAt = nil
+    state.ReturnToken = (state.ReturnToken or 0) + 1
 end
 
 local function prepareCharacter(player, state)
@@ -113,6 +116,50 @@ local function prepareCharacter(player, state)
     return humanoid, root
 end
 
+local function returnPlayerToSpawn(player, expectedCharacter, expectedToken)
+    local state = states[player]
+    if not state or not state.Finished or state.ReturnToken ~= expectedToken then
+        return false
+    end
+
+    local character = player.Character
+    if not character or (expectedCharacter and character ~= expectedCharacter) then
+        return false
+    end
+
+    local track = workspace:FindFirstChild("CheeseRushTrack")
+    local startingArea = track and track:FindFirstChild("StartingArea")
+    local lobbySpawn = startingArea and startingArea:FindFirstChild("LobbySpawn")
+    if not lobbySpawn or not lobbySpawn:IsA("BasePart") then
+        warn("[CheeseRush] LobbySpawn is missing; cannot return the player.")
+        return false
+    end
+
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    local root = character:FindFirstChild("HumanoidRootPart")
+    if not humanoid or not root or humanoid.Health <= 0 then
+        return false
+    end
+
+    -- Move the character safely above the lobby spawn and clear leftover momentum.
+    root.CFrame = lobbySpawn.CFrame * CFrame.new(0, 4, 0)
+    root.AssemblyLinearVelocity = Vector3.zero
+    root.AssemblyAngularVelocity = Vector3.zero
+
+    -- Restore normal lobby movement after the server-controlled race.
+    humanoid.AutoRotate = true
+    humanoid.WalkSpeed = 16
+    humanoid.UseJumpPower = true
+    humanoid.JumpPower = 50
+
+    pcall(function()
+        root:SetNetworkOwner(player)
+    end)
+
+    resetRaceStateForRespawn(state)
+    return true
+end
+
 function RaceService.Init()
     remotesFolder = ReplicatedStorage:FindFirstChild("Remotes")
     if not remotesFolder then
@@ -123,6 +170,17 @@ function RaceService.Init()
 
     raceStateRemote = getOrCreateRemote(NetworkNames.RaceState)
     raceInputRemote = getOrCreateRemote(NetworkNames.RaceInput)
+    returnToSpawnRemote = getOrCreateRemote(NetworkNames.ReturnToSpawn)
+
+    returnToSpawnRemote.OnServerEvent:Connect(function(player)
+        local state = states[player]
+        if not state or not state.Finished then
+            return
+        end
+
+        -- A player may skip the countdown, but the server validates the finished run.
+        returnPlayerToSpawn(player, state.Character, state.ReturnToken)
+    end)
 
     raceInputRemote.OnServerEvent:Connect(function(player, input)
         local state = states[player]
@@ -249,6 +307,15 @@ function RaceService.Init()
                             state.Lateral = 0
                             local finishVelocity = root.AssemblyLinearVelocity
                             root.AssemblyLinearVelocity = Vector3.new(0, finishVelocity.Y, 0)
+
+                            -- Start a five-second server-side return countdown once.
+                            state.ReturnAt = os.clock() + 5
+                            state.ReturnToken = (state.ReturnToken or 0) + 1
+                            local expectedCharacter = state.Character
+                            local expectedToken = state.ReturnToken
+                            task.delay(5, function()
+                                returnPlayerToSpawn(player, expectedCharacter, expectedToken)
+                            end)
                         end
                     else
                         local finishVelocity = root.AssemblyLinearVelocity
@@ -280,6 +347,8 @@ function RaceService.Init()
                             GameConfig.Race.JumpCooldown - (os.clock() - state.LastJumpAt)
                         ),
                         Active = state.Active,
+                        ReturnCountdown = state.ReturnAt
+                            and math.max(0, state.ReturnAt - os.clock()) or 0,
                     })
                 end
             end
@@ -315,6 +384,8 @@ function RaceService.Start(player, speed, cheeseLevel)
         Character = nil,
         StartZ = nil,
         CharacterAddedConnection = nil,
+        ReturnAt = nil,
+        ReturnToken = 0,
     }
     states[player] = state
 
@@ -349,6 +420,8 @@ function RaceService.Begin(player)
     state.LastJumpRequestAt = -math.huge
     state.LastInputAt = 0
     state.Finished = false
+    state.ReturnAt = nil
+    state.ReturnToken = (state.ReturnToken or 0) + 1
     return true
 end
 
