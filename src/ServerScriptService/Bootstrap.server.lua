@@ -40,6 +40,9 @@ RaceService.Init()
 EconomyService.Init()
 
 local function setupPlayer(player)
+    -- Allow players to toggle Roblox's native Shift Lock with Shift.
+    player.DevEnableMouseLock = true
+
     local profile = PlayerData.Load(player)
     local speedLevel = profile.Upgrades.Speed
     local speed = GameConfig.Race.BaseSpeed + speedLevel * GameConfig.Upgrades.Speed.SpeedPerLevel
